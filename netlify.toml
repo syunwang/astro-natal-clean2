@@ -1,0 +1,17 @@
+# 指定 Node 版本與 Functions 目錄
+[functions]
+  node_bundler = "esbuild"
+  directory    = "netlify/functions"
+  external_node_modules = []
+
+# 如果未來要加 Edge Functions，可再擴充
+
+# 本地開發：netlify dev 會代理到 Functions
+[dev]
+  autoLaunch = true
+
+# 可選：所有 404 回首頁
+# [[redirects]]
+#   from = "/*"
+#   to   = "/index.html"
+#   status = 200

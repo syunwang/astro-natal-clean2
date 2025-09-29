@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>星座運勢（穩定代理）</title>
+  <style>
+    :root{
+      --bg:#0f1216; --fg:#e7eef7; --muted:#9fb0c0; --panel:#171b21; --accent:#4aa8ff; --border:#263041;
+    }
+    html,body{background:var(--bg);color:var(--fg);font-family:ui-sans-serif,system-ui, -apple-system,Segoe UI,Roboto,Noto Sans,Helvetica Neue,Arial; margin:0}
+    .wrap{max-width:980px;margin:28px auto 56px;padding:0 18px}
+    h1{margin:0 0 8px} p.muted{color:var(--muted);margin:0 0 20px}
+    .card{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:16px;margin:12px 0}
+    label{font-size:14px;color:var(--muted);display:block;margin-bottom:6px}
+    select,button{background:#0d1117;color:var(--fg);border:1px solid var(--border);border-radius:8px;padding:10px 12px}
+    button{background:linear-gradient(180deg,#1f6feb,#1b62d1);border-color:#1b61d18a;cursor:pointer}
+    .row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+    pre{background:#0d1117;border:1px solid var(--border);border-radius:10px;padding:12px;overflow:auto}
+    .status{color:var(--muted);margin-left:6px}
+    table{width:100%;border-collapse:collapse;margin-top:10px;border:1px solid var(--border);border-radius:10px;overflow:hidden}
+    th,td{padding:10px 12px;border-bottom:1px solid var(--border);text-align:left}
+    th{background:#121720;color:#cfe6ff}
+    tr:last-child td{border-bottom:0}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>星座運勢</h1>
+    <p class="muted">前端只呼叫本站 Function，後端代理第三方 API，最穩方案。</p>
+
+    <div class="card">
+      <div class="row">
+        <div>
+          <label>星座</label>
+          <select id="sign">
+            <option value="aries">白羊 aries</option>
+            <option value="taurus">金牛 taurus</option>
+            <option value="gemini">雙子 gemini</option>
+            <option value="cancer">巨蟹 cancer</option>
+            <option value="leo">獅子 leo</option>
+            <option value="virgo">處女 virgo</option>
+            <option value="libra">天秤 libra</option>
+            <option value="scorpio">天蠍 scorpio</option>
+            <option value="sagittarius">射手 sagittarius</option>
+            <option value="capricorn">摩羯 capricorn</option>
+            <option value="aquarius" selected>水瓶 aquarius</option>
+            <option value="pisces">雙魚 pisces</option>
+          </select>
+        </div>
+
+        <div>
+          <label>時間</label>
+          <select id="period">
+            <option value="today" selected>今日 today</option>
+            <option value="week">本週 week</option>
+            <option value="month">本月 month</option>
+            <option value="year">本年 year</option>
+          </select>
+        </div>
+
+        <div>
+          <label style="visibility:hidden">.</label>
+          <button id="go">取得運勢</button>
+          <span id="status" class="status"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" id="nice" style="display:none">
+      <h3 style="margin:0 0 8px">重點摘要</h3>
+      <table>
+        <thead><tr><th>項目</th><th>內容</th></tr></thead>
+        <tbody id="niceBody"></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h3 style="margin:0 0 8px">原始 JSON（除錯）</h3>
+      <pre id="raw">{}</pre>
+    </div>
+  </div>
+
+  <script>
+    const $ = id => document.getElementById(id);
+    const btn = $("go"), sign = $("sign"), period = $("period");
+    const statusEl = $("status"), raw = $("raw"), nice = $("nice"), niceBody = $("niceBody");
+
+    async function run() {
+      statusEl.textContent = "載入中…";
+      raw.textContent = "{}";
+      nice.style.display = "none";
+      niceBody.innerHTML = "";
+
+      const type = sign.value;
+      const time = period.value;
+
+      // 呼叫自家 Function（最穩）
+      const url = `/.netlify/functions/xx-horoscope?type=${encodeURIComponent(type)}&time=${encodeURIComponent(time)}`;
+
+      try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+        raw.textContent = JSON.stringify(data, null, 2);
+
+        // 簡單整理重點
+        const d = data?.data || {};
+        const f = d.fortune || {};
+        const t = d.fortunetext || {};
+        const rows = [
+          ["標題", `${d.title || type} / ${d.type || ""} / ${d.time || ""}`],
+          ["摘要", d.shortcomment || ""],
+          ["整體指數", f.all ?? "-"],
+          ["健康指數", f.health ?? "-"],
+          ["愛情指數", f.love ?? "-"],
+          ["財富指數", f.money ?? "-"],
+          ["工作指數", f.work ?? "-"],
+          ["整體說明", t.all || ""],
+          ["健康說明", t.health || ""],
+          ["愛情說明", t.love || ""],
+          ["財富說明", t.money || ""],
+          ["工作說明", t.work || ""],
+          ["宜/忌", `宜：${d.todo?.yi || ""}；忌：${d.todo?.ji || ""}`],
+          ["幸運", `色：${d.luckycolor || ""}，數：${d.luckynumber || ""}，星座：${d.luckyconstellation || ""}`]
+        ];
+        niceBody.innerHTML = rows.map(([k,v]) => `<tr><td>${k}</td><td>${(v??"")}</td></tr>`).join("");
+        nice.style.display = "";
+        statusEl.textContent = "完成";
+      } catch (err) {
+        statusEl.textContent = "錯誤";
+        raw.textContent = JSON.stringify({ error: String(err) }, null, 2);
+      }
+    }
+
+    btn.addEventListener("click", run);
+  </script>
+</body>
+</html>
+

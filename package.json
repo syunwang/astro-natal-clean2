@@ -1,0 +1,11 @@
+{
+  "name": "astro-natal-clean",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "netlify dev",
+    "build": "echo 'Static site, nothing to build'",
+    "start": "netlify dev"
+  }
+}
